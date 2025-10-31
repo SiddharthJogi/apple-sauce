@@ -1,34 +1,19 @@
-import React, { useState, useEffect, createContext, useContext, useCallback } from "react";
+import React, { useEffect, createContext, useContext } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { toggleTheme } from "./store/themeSlice.js";
+import { fetchRandomUser } from "./store/userSlice.js";
 
-/* ---------------- CONTEXT ---------------- */
+
 const AppContext = createContext();
 
-/* ---------------- CUSTOM HOOK ---------------- */
-const useRandomUser = () => {
-  const [user, setUser] = useState(null);
 
-  const fetchUser = useCallback(async () => {
-    try {
-      setUser(null); // show loading state
-      const res = await fetch("https://randomuser.me/api/");
-      const data = await res.json();
-      setUser({ ...data.results[0], key: Date.now() });
-    } catch (err) {
-      console.error(err);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchUser();
-  }, [fetchUser]);
-
-  return { user, fetchUser };
-};
+// previous local fetching is now handled by Redux (see store/userSlice)
 
 /* ---------------- PROVIDER (handles dark class on <html>) ---------------- */
 const AppProvider = ({ children }) => {
-  const [theme, setTheme] = useState("light");
-  const { user, fetchUser } = useRandomUser();
+  const dispatch = useDispatch();
+  const theme = useSelector((state) => state.theme.theme);
+  const user = useSelector((state) => state.user.user);
 
   // keep a proper "dark" class on documentElement so Tailwind's dark: variants work
   useEffect(() => {
@@ -42,15 +27,21 @@ const AppProvider = ({ children }) => {
     }
   }, [theme]);
 
-  const toggleTheme = () => {
+  const onToggleTheme = () => {
     console.log("Toggle theme clicked, current theme:", theme);
-    const newTheme = theme === "light" ? "dark" : "light";
-    console.log("Setting new theme to:", newTheme);
-    setTheme(newTheme);
+    dispatch(toggleTheme());
   };
 
+  const fetchUser = () => {
+    dispatch(fetchRandomUser());
+  };
+
+  useEffect(() => {
+    dispatch(fetchRandomUser());
+  }, [dispatch]);
+
   return (
-    <AppContext.Provider value={{ theme, toggleTheme, user, fetchUser }}>
+    <AppContext.Provider value={{ theme, toggleTheme: onToggleTheme, user, fetchUser }}>
       {children}
     </AppContext.Provider>
   );

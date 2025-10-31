@@ -22,7 +22,11 @@ connectDB();
 app.use(express.json());
 
 // 2. Security Headers
-app.use(helmet());
+// Allow cross-origin loading of images and other static assets
+app.use(helmet({
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
 
 // 3. CORS
 app.use(cors({
@@ -44,7 +48,8 @@ app.use('/api', limiter);
 app.use('/api/auth', authRoutes);
 app.use('/api', protectedRoutes);
 app.use('/api/uploads', uploadRoutes); // New upload routes
-app.use('/uploads', express.static(path.join(__dirname, 'uploads'))); // Serve uploaded files statically
+// Serve uploaded files statically with CORS enabled for cross-origin embedding
+app.use('/uploads', cors(), express.static(path.join(__dirname, 'uploads')));
 
 // --- Error Handling and Health Check ---
 
